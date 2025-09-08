@@ -1,0 +1,84 @@
+version: "3.8"
+
+services:
+  server-monitor:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: server-monitor
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    volumes:
+      # Mount host's proc, sys for system monitoring
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+      # Mount docker socket for container monitoring (optional)
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    privileged: false
+    read_only: false
+    cap_add:
+      - SYS_PTRACE # Required for process monitoring
+    networks:
+      - monitor-network
+    labels:
+      - "com.docker.compose.project=server-monitor"
+      - "traefik.enable=true"
+      - "traefik.http.routers.server-monitor.rule=Host(`monitor.localhost`)"
+      - "traefik.http.services.server-monitor.loadbalancer.server.port=3000"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.5"
+        reservations:
+          memory: 64M
+          cpus: "0.25"
+
+  # Optional: Add Traefik reverse proxy
+  traefik:
+    image: traefik:v2.9
+    container_name: server-monitor-traefik
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "8080:8080" # Traefik dashboard
+    command:
+      - "--api.dashboard=true"
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      - "--certificatesresolvers.myresolver.acme.httpchallenge=true"
+      - "--certificatesresolvers.myresolver.acme.httpchallenge.entrypoint=web"
+      - "--certificatesresolvers.myresolver.acme.email=admin@example.com"
+      - "--certificatesresolvers.myresolver.acme.storage=/letsencrypt/acme.json"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - traefik-letsencrypt:/letsencrypt
+    networks:
+      - monitor-network
+    profiles:
+      - proxy
+
+networks:
+  monitor-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  traefik-letsencrypt:
+    driver: local

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Server Monitor - Real-time Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚀</text></svg>">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">🚀 Server Monitor</h1>
+            <div class="header-info">
+                <span class="connection-status" id="connectionStatus">Connecting...</span>
+                <span class="last-update" id="lastUpdate">Never</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main">
+        <div class="container">
+            <!-- System Overview Cards -->
+            <section class="overview-section">
+                <div class="overview-grid">
+                    <!-- CPU Card -->
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <h3>CPU Usage</h3>
+                            <span class="metric-icon">⚡</span>
+                        </div>
+                        <div class="metric-value">
+                            <span class="value" id="cpuValue">0</span>
+                            <span class="unit">%</span>
+                        </div>
+                        <div class="metric-progress">
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="cpuProgress"></div>
+                            </div>
+                        </div>
+                        <div class="metric-details">
+                            <div class="detail-item">
+                                <span>Load Avg:</span>
+                                <span id="loadAverage">0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Memory Card -->
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <h3>Memory</h3>
+                            <span class="metric-icon">💾</span>
+                        </div>
+                        <div class="metric-value">
+                            <span class="value" id="memoryValue">0</span>
+                            <span class="unit">%</span>
+                        </div>
+                        <div class="metric-progress">
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="memoryProgress"></div>
+                            </div>
+                        </div>
+                        <div class="metric-details">
+                            <div class="detail-item">
+                                <span>Used:</span>
+                                <span id="memoryUsed">0 GB</span>
+                            </div>
+                            <div class="detail-item">
+                                <span>Total:</span>
+                                <span id="memoryTotal">0 GB</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Disk Card -->
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <h3>Disk Space</h3>
+                            <span class="metric-icon">💿</span>
+                        </div>
+                        <div class="metric-value">
+                            <span class="value" id="diskValue">0</span>
+                            <span class="unit">%</span>
+                        </div>
+                        <div class="metric-progress">
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="diskProgress"></div>
+                            </div>
+                        </div>
+                        <div class="metric-details">
+                            <div class="detail-item">
+                                <span>Used:</span>
+                                <span id="diskUsed">0 GB</span>
+                            </div>
+                            <div class="detail-item">
+                                <span>Free:</span>
+                                <span id="diskFree">0 GB</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Uptime Card -->
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <h3>System Uptime</h3>
+                            <span class="metric-icon">⏱️</span>
+                        </div>
+                        <div class="metric-value uptime-value">
+                            <span class="value" id="uptimeValue">0d 0h 0m</span>
+                        </div>
+                        <div class="metric-details">
+                            <div class="detail-item">
+                                <span>Processes:</span>
+                                <span id="processCount">0</span>
+                            </div>
+                            <div class="detail-item">
+                                <span>Apps:</span>
+                                <span id="appCount">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Charts Section -->
+            <section class="charts-section">
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>CPU Usage Over Time</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="cpuChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>Memory Usage Over Time</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="memoryChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tabs Section -->
+            <section class="tabs-section">
+                <div class="tabs-header">
+                    <button class="tab-button active" data-tab="applications">
+                        <span class="tab-icon">📱</span>
+                        Applications
+                        <span class="tab-badge" id="appsBadge">0</span>
+                    </button>
+                    <button class="tab-button" data-tab="processes">
+                        <span class="tab-icon">⚙️</span>
+                        Processes
+                        <span class="tab-badge" id="processesBadge">0</span>
+                    </button>
+                    <button class="tab-button" data-tab="system">
+                        <span class="tab-icon">🖥️</span>
+                        System Info
+                    </button>
+                </div>
+
+                <!-- Applications Tab -->
+                <div class="tab-content active" id="applicationsTab">
+                    <div class="section-header">
+                        <h2>Discovered Applications</h2>
+                        <button class="refresh-btn" id="refreshApps">🔄 Refresh</button>
+                    </div>
+                    <div class="apps-grid" id="appsGrid">
+                        <!-- Applications will be populated here -->
+                    </div>
+                </div>
+
+                <!-- Processes Tab -->
+                <div class="tab-content" id="processesTab">
+                    <div class="section-header">
+                        <h2>Running Processes</h2>
+                        <div class="process-filters">
+                            <select id="processFilter">
+                                <option value="all">All Processes</option>
+                                <option value="nodejs">Node.js</option>
+                                <option value="python">Python</option>
+                                <option value="java">Java</option>
+                                <option value="webserver">Web Servers</option>
+                                <option value="database">Databases</option>
+                                <option value="docker">Docker</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="processes-table" id="processesTable">
+                            <thead>
+                                <tr>
+                                    <th>PID</th>
+                                    <th>Name</th>
+                                    <th>Type</th>
+                                    <th>CPU%</th>
+                                    <th>Memory</th>
+                                    <th>Status</th>
+                                    <th>Command</th>
+                                </tr>
+                            </thead>
+                            <tbody id="processesTableBody">
+                                <!-- Processes will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- System Info Tab -->
+                <div class="tab-content" id="systemTab">
+                    <div class="section-header">
+                        <h2>System Information</h2>
+                    </div>
+                    <div class="system-info-grid">
+                        <div class="info-card">
+                            <h3>🖥️ Hardware</h3>
+                            <div class="info-content" id="hardwareInfo">
+                                <!-- Hardware info will be populated here -->
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <h3>🐧 Operating System</h3>
+                            <div class="info-content" id="osInfo">
+                                <!-- OS info will be populated here -->
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <h3>🌐 Network</h3>
+                            <div class="info-content" id="networkInfo">
+                                <!-- Network info will be populated here -->
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <h3>💿 Storage</h3>
+                            <div class="info-content" id="storageInfo">
+                                <!-- Storage info will be populated here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Alerts Container -->
+    <div class="alerts-container" id="alertsContainer">
+        <!-- Alerts will be shown here -->
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Connecting to server...</div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
